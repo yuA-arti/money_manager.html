@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>家計・積立・給与割り振りマネージャー Pro</title>
+<title>積立・給与割り振りマネージャー</title>
 <style>
   :root {
     --primary: #2563eb;
@@ -22,7 +22,7 @@
 
   /* タブ */
   .tabs { display: flex; width: 100%; gap: 4px; margin-bottom: 10px; background: #e2e8f0; padding: 3px; border-radius: 8px; }
-  .tab-btn { flex: 1; padding: 8px 2px; text-align: center; font-size: 11.5px; font-weight: bold; border: none; background: transparent; cursor: pointer; border-radius: 6px; color: #64748b; }
+  .tab-btn { flex: 1; padding: 9px 4px; text-align: center; font-size: 12.5px; font-weight: bold; border: none; background: transparent; cursor: pointer; border-radius: 6px; color: #64748b; }
   .tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
   .tab-content { display: none; width: 100%; }
   .tab-content.active { display: block; }
@@ -32,8 +32,13 @@
   .card-title { font-size: 11px; color: #64748b; margin-bottom: 4px; font-weight: bold; }
   .btn { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 11px; font-weight: 500; white-space: nowrap; }
   .btn-primary { background: var(--primary); color: #fff; border: none; }
-  .btn-sm { padding: 2px 6px; font-size: 10px; }
+  .btn-sm { padding: 3px 7px; font-size: 10.5px; }
   .btn-edit { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+
+  /* 月コントロールバー */
+  .month-ctrl { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .month-input-wrap { display: flex; align-items: center; gap: 4px; }
+  .b-input { width: 75px; max-width: 25vw; padding: 3px 4px; font-size: 11px; border: 1px solid var(--border); border-radius: 4px; text-align: right; }
 
   /* タグバッジ */
   .flow-tag { font-size: 9px; padding: 1px 4px; border-radius: 4px; font-weight: bold; white-space: nowrap; }
@@ -62,20 +67,6 @@
   .saving-history { font-size: 10.5px; background: #f8fafc; border-radius: 6px; padding: 6px 8px; margin-top: 6px; display: none; }
   .history-item { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed #e2e8f0; }
 
-  /* 3. 家計集計 */
-  .budget-row { margin-bottom: 10px; border-bottom: 1px solid #f8fafc; padding-bottom: 6px; }
-  .b-label-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: bold; margin-bottom: 3px; }
-  .b-bar-bg { background: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden; }
-  .b-bar-fill { height: 100%; border-radius: 5px; transition: width 0.3s ease; }
-  .b-inputs { display: flex; gap: 4px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
-  .b-input { width: 75px; max-width: 25vw; padding: 3px 4px; font-size: 11px; border: 1px solid var(--border); border-radius: 4px; text-align: right; }
-
-  /* 推移テーブル */
-  .history-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
-  .history-table th, .history-table td { border: 1px solid var(--border); padding: 4px 3px; text-align: right; }
-  .history-table th:first-child, .history-table td:first-child { text-align: left; }
-  .history-table th { background: #f1f5f9; font-weight: 600; }
-
   /* モーダル */
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 100; padding: 10px; }
   .modal-content { background: #fff; border-radius: 12px; padding: 14px; width: 100%; max-width: 360px; max-height: 90vh; overflow-y: auto; }
@@ -90,18 +81,31 @@
 <div class="tabs">
   <button class="tab-btn active" onclick="switchTab('flow')">📋 給与割り振り</button>
   <button class="tab-btn" onclick="switchTab('savings')">🏦 積立通帳</button>
-  <button class="tab-btn" onclick="switchTab('budget')">📊 家計集計&推移</button>
 </div>
 
-<!-- 1. 給与割り振り -->
+<!-- 1. 給与割り振り（月別保存対応） -->
 <div id="tab-flow" class="tab-content active">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-    <span class="card-title" style="margin:0;">入金ごとの資金移動・袋分け</span>
-    <div style="display:flex; gap:4px;">
-      <button class="btn btn-sm" onclick="resetAllFlowChecks()">全未済化</button>
-      <button class="btn btn-sm btn-primary" onclick="openAddIncomeModal()">＋ 入金枠</button>
+  <div class="card">
+    <div class="month-ctrl">
+      <div class="month-input-wrap">
+        <span class="card-title" style="margin:0;">対象月:</span>
+        <input type="month" id="flowMonthPicker" class="b-input" style="width:120px; text-align:left;" onchange="onChangeFlowMonth()">
+      </div>
+      <div style="display:flex; gap:4px; flex-wrap:wrap;">
+        <button class="btn btn-sm btn-primary" onclick="saveCurrentMonthFlows(true)">💾 この月を保存</button>
+        <button class="btn btn-sm" onclick="copyFromPrevMonth()">📅 前月コピー</button>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-top:1px dashed var(--border); padding-top:6px;">
+      <span id="flowSavedStatus" style="font-size:10.5px; color:#64748b;">状態: 読み込み中...</span>
+      <div style="display:flex; gap:4px; flex-wrap:wrap;">
+        <button class="btn btn-sm btn-edit" onclick="generateFPReport()">📑 FP診断シート</button>
+        <button class="btn btn-sm" onclick="resetAllFlowChecks()">全未済化</button>
+        <button class="btn btn-sm btn-primary" onclick="openAddIncomeModal()">＋ 入金枠</button>
+      </div>
     </div>
   </div>
+
   <div id="incomeSectionsContainer"></div>
 </div>
 
@@ -117,49 +121,11 @@
   <div id="savingContainer"></div>
 </div>
 
-<!-- 3. 家計集計 & 予算推移 -->
-<div id="tab-budget" class="tab-content">
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <div style="display:flex; align-items:center; gap:4px;">
-        <span class="card-title" style="margin:0;">月:</span>
-        <input type="month" id="budgetMonthPicker" class="b-input" style="width:110px;" onchange="loadSelectedMonthBudget()">
-      </div>
-      <div style="display:flex; gap:4px;">
-        <button class="btn btn-sm btn-edit" onclick="generateFPReport()">📑 FP診断シートを出力</button>
-        <button class="btn btn-sm btn-primary" onclick="saveCurrentMonthBudget()">💾 今月を保存</button>
-      </div>
-    </div>
-    <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:6px;">
-      <div>
-        <div style="font-size:10px; color:#64748b;">支出実績合計 / 予算合計</div>
-        <div style="font-size:15px; font-weight:bold;"><span id="totalActualSpend">0</span> 円 / <span id="totalBudgetSum">0</span> 円</div>
-      </div>
-      <div id="budgetDiffTag" style="font-size:11.5px; font-weight:bold;"></div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-      <span class="card-title" style="margin:0;">費目別 予算 vs 実績</span>
-      <button class="btn btn-sm btn-primary" onclick="openAddCategoryModal()">＋ 費目を追加</button>
-    </div>
-    <div id="budgetCategoryList"></div>
-  </div>
-
-  <div class="card">
-    <div class="card-title">過去月の支出推移比較 (直近3ヶ月)</div>
-    <div style="overflow-x:auto;">
-      <table class="history-table" id="budgetHistoryTable"></table>
-    </div>
-  </div>
-</div>
-
 <!-- モーダル: FP診断シート出力 -->
 <div class="modal" id="reportModal">
   <div class="modal-content">
     <div style="font-weight:bold; margin-bottom:6px;">📑 月次FP診断シート</div>
-    <p style="font-size:10.5px; color:#64748b; margin-bottom:8px;">「レポートをコピー」を押して、AIチャット欄にそのまま貼り付けるとFP診断を受けられます。</p>
+    <p style="font-size:10.5px; color:#64748b; margin-bottom:8px;">「レポートをコピー」を押して、チャット欄にそのまま貼り付けるとFP診断を受けられます。</p>
     <textarea id="reportTextarea" class="report-textarea" readonly></textarea>
     <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:8px;">
       <button class="btn" onclick="closeModal('reportModal')">閉じる</button>
@@ -182,26 +148,6 @@
       <button class="btn" onclick="closeModal('moveCopyModal')">キャンセル</button>
       <button class="btn btn-edit" onclick="executeCopyGroup()">📋 コピーする</button>
       <button class="btn btn-primary" onclick="executeMoveGroup()">➡️ 移動する</button>
-    </div>
-  </div>
-</div>
-
-<!-- モーダル: 費目追加/編集 -->
-<div class="modal" id="catModal">
-  <div class="modal-content">
-    <div style="font-weight:bold; margin-bottom:8px;" id="catModalTitle">費目の設定</div>
-    <input type="hidden" id="editCatIndex">
-    <div class="form-group">
-      <label class="form-label">費目名</label>
-      <input type="text" id="catNameInput" class="form-input" placeholder="例: ガソリン代、特別費">
-    </div>
-    <div class="form-group">
-      <label class="form-label">基準予算額 (円)</label>
-      <input type="number" id="catBudgetInput" class="form-input" placeholder="例: 10000">
-    </div>
-    <div style="display:flex; justify-content:flex-end; gap:6px;">
-      <button class="btn" onclick="closeModal('catModal')">閉じる</button>
-      <button class="btn btn-primary" onclick="saveCategory()">保存</button>
     </div>
   </div>
 </div>
@@ -327,40 +273,12 @@
 </div>
 
 <script>
-  const KEY_CATEGORIES = 'app_user_categories';
-  const KEY_HISTORY = 'app_user_budget_history';
   const KEY_INCOMES = 'app_user_income_sections';
+  const KEY_INCOMES_BY_MONTH = 'app_user_income_sections_by_month';
   const KEY_SAVINGS = 'app_user_savings';
 
-  const DEFAULT_CATEGORIES = [
-    { id: 'c1', name: '固定費', budget: 80000, actual: 0 },
-    { id: 'c2', name: '食費・外食費', budget: 35000, actual: 0 },
-    { id: 'c3', name: '日用品費', budget: 10000, actual: 0 },
-    { id: 'c4', name: '娯楽・趣味', budget: 8000, actual: 0 },
-    { id: 'c5', name: '服・美容', budget: 8000, actual: 0 },
-    { id: 'c6', name: '子供', budget: 15000, actual: 0 },
-    { id: 'c7', name: 'ネコ', budget: 6000, actual: 0 },
-    { id: 'c8', name: '車', budget: 12000, actual: 0 },
-    { id: 'c9', name: '医療', budget: 5000, actual: 0 },
-    { id: 'c10', name: '推活', budget: 10000, actual: 0 },
-    { id: 'c11', name: '特別費', budget: 10000, actual: 0 }
-  ];
-
-  let currentBudgets = JSON.parse(
-    localStorage.getItem(KEY_CATEGORIES) ||
-    localStorage.getItem('app_categories_share') ||
-    localStorage.getItem('app_categories_v5') ||
-    JSON.stringify(DEFAULT_CATEGORIES)
-  );
-
-  let budgetHistory = JSON.parse(
-    localStorage.getItem(KEY_HISTORY) ||
-    localStorage.getItem('app_budget_history_share') ||
-    localStorage.getItem('app_budget_history_v5') ||
-    '{}'
-  );
-
-  let incomeSections = JSON.parse(
+  // 既存データの読み込み（互換性維持）
+  let legacyIncomeSections = JSON.parse(
     localStorage.getItem(KEY_INCOMES) ||
     localStorage.getItem('app_income_sections_v5') ||
     localStorage.getItem('app_income_sections_share') ||
@@ -379,6 +297,10 @@
     ])
   );
 
+  let flowMonthlyData = JSON.parse(localStorage.getItem(KEY_INCOMES_BY_MONTH) || '{}');
+  let incomeSections = [];
+  let currentFlowMonth = '';
+
   let savings = JSON.parse(
     localStorage.getItem(KEY_SAVINGS) ||
     localStorage.getItem('app_savings_v5') ||
@@ -395,27 +317,106 @@
   function init() {
     const today = new Date();
     const ym = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-    document.getElementById('budgetMonthPicker').value = ym;
+    currentFlowMonth = ym;
+    document.getElementById('flowMonthPicker').value = ym;
     document.getElementById('txDate').value = today.toISOString().slice(0, 10);
 
-    renderFlowSections();
+    // 月別データがまだ空で、旧データがある場合は今月に引き継ぐ
+    if (!flowMonthlyData[ym] && legacyIncomeSections && legacyIncomeSections.length > 0) {
+      flowMonthlyData[ym] = JSON.parse(JSON.stringify(legacyIncomeSections));
+      localStorage.setItem(KEY_INCOMES_BY_MONTH, JSON.stringify(flowMonthlyData));
+    }
+
+    loadFlowMonthData(ym);
     renderSavings();
-    renderBudgets();
-    renderHistoryTable();
   }
 
   function switchTab(t) {
     document.querySelectorAll('.tab-btn').forEach((b, i) => {
-      b.classList.toggle('active', ['flow','savings','budget'][i] === t);
+      b.classList.toggle('active', ['flow','savings'][i] === t);
     });
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     document.getElementById(`tab-${t}`).classList.add('active');
   }
 
-  // ---------------- 1. 給与割り振り ----------------
-  function renderFlowSections() {
+  // ---------------- 1. 給与割り振り（月別保存・切り替え） ----------------
+  function onChangeFlowMonth() {
+    const ym = document.getElementById('flowMonthPicker').value;
+    if (!ym) return;
+    currentFlowMonth = ym;
+    loadFlowMonthData(ym);
+  }
+
+  function loadFlowMonthData(ym) {
+    const statusEl = document.getElementById('flowSavedStatus');
+    if (flowMonthlyData[ym]) {
+      incomeSections = JSON.parse(JSON.stringify(flowMonthlyData[ym]));
+      statusEl.innerText = `状態: ${ym} は保存済み`;
+      statusEl.style.color = 'var(--success)';
+    } else {
+      incomeSections = [];
+      statusEl.innerText = `状態: ${ym} は未登録（「前月コピー」または「＋ 入金枠」で作成）`;
+      statusEl.style.color = '#64748b';
+    }
+    renderFlowSections(false);
+  }
+
+  function saveCurrentMonthFlows(showAlert = false) {
+    const ym = document.getElementById('flowMonthPicker').value;
+    if (!ym) return;
+    flowMonthlyData[ym] = JSON.parse(JSON.stringify(incomeSections));
+    localStorage.setItem(KEY_INCOMES_BY_MONTH, JSON.stringify(flowMonthlyData));
+    localStorage.setItem(KEY_INCOMES, JSON.stringify(incomeSections));
+
+    const statusEl = document.getElementById('flowSavedStatus');
+    statusEl.innerText = `状態: ${ym} を保存済み`;
+    statusEl.style.color = 'var(--success)';
+    if (showAlert) alert(`${ym} の給与割り振りデータを保存しました！`);
+  }
+
+  function copyFromPrevMonth() {
+    const ym = document.getElementById('flowMonthPicker').value;
+    if (!ym) return;
+
+    const [y, m] = ym.split('-').map(Number);
+    const prevDate = new Date(y, m - 2, 1);
+    const prevYm = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+
+    const source = flowMonthlyData[prevYm];
+    if (!source || source.length === 0) {
+      return alert(`前月（${prevYm}）の保存データが見つかりません。`);
+    }
+
+    if (incomeSections.length > 0 && !confirm(`${ym} の現在の内容を上書きして、${prevYm} の設定をコピーしますか？`)) {
+      return;
+    }
+
+    const copied = JSON.parse(JSON.stringify(source));
+    copied.forEach((sec, sIdx) => {
+      sec.id = Date.now() + sIdx * 1000;
+      sec.groups.forEach((g, gIdx) => {
+        g.id = sec.id + gIdx * 100 + 1;
+        g.checked = false;
+        g.subItems.forEach((sub, subIdx) => {
+          sub.id = g.id + subIdx + 1;
+          sub.checked = false;
+        });
+      });
+    });
+
+    incomeSections = copied;
+    saveCurrentMonthFlows(false);
+    renderFlowSections(false);
+    alert(`${prevYm} の割り振り設定を ${ym} にコピーしました！（チェックは未済に戻っています）`);
+  }
+
+  function renderFlowSections(autoSave = true) {
     const container = document.getElementById('incomeSectionsContainer');
     container.innerHTML = '';
+
+    if (incomeSections.length === 0) {
+      container.innerHTML = '<div class="card" style="text-align:center; color:#94a3b8; font-size:12px;">この月の入金枠はまだ登録されていません。<br>上部の「📅 前月コピー」または「＋ 入金枠」から追加できます。</div>';
+    }
 
     incomeSections.forEach((sec, sIdx) => {
       let secAlloc = 0;
@@ -504,7 +505,9 @@
       container.appendChild(secEl);
     });
 
-    localStorage.setItem(KEY_INCOMES, JSON.stringify(incomeSections));
+    if (autoSave) {
+      saveCurrentMonthFlows(false);
+    }
   }
 
   function toggleGroupCollapse(sIdx, gIdx) {
@@ -578,7 +581,6 @@
     const srcGrp = srcSec.groups.find(g => g.id === srcGrpId);
     const targetSec = incomeSections.find(s => s.id === targetSecId);
 
-    // 深いコピー作成
     const newGrp = JSON.parse(JSON.stringify(srcGrp));
     newGrp.id = Date.now();
     newGrp.name = (srcSecId === targetSecId) ? `${newGrp.name} (コピー)` : newGrp.name;
@@ -854,170 +856,12 @@
     }
   }
 
-  // ---------------- 3. 家計集計 ----------------
-  function renderBudgets() {
-    const box = document.getElementById('budgetCategoryList');
-    box.innerHTML = '';
-    let totalBud = 0, totalAct = 0;
-
-    currentBudgets.forEach((cat, idx) => {
-      totalBud += cat.budget;
-      totalAct += cat.actual;
-
-      const rate = cat.budget > 0 ? Math.round((cat.actual / cat.budget) * 100) : 0;
-      const diff = cat.budget - cat.actual;
-      const isOver = diff < 0;
-
-      const barColor = isOver ? 'var(--danger)' : (rate > 85 ? 'var(--warning)' : 'var(--primary)');
-      const statusTag = isOver
-        ? `<span style="color:var(--danger);">(${Math.abs(diff).toLocaleString()}円 超 / ${rate}%)</span>`
-        : `<span style="color:var(--success);">(残 ${diff.toLocaleString()}円 / ${rate}%)</span>`;
-
-      const div = document.createElement('div');
-      div.className = 'budget-row';
-      div.innerHTML = `
-        <div class="b-label-row">
-          <div style="display:flex; align-items:center; gap:4px;">
-            <span>${cat.name}</span>
-            <button class="btn btn-sm btn-edit" style="padding:1px 4px; font-size:9px;" onclick="openEditCategoryModal(${idx})">✏️</button>
-            <button class="btn btn-sm" style="padding:1px 4px; font-size:9px; border:none; color:#94a3b8;" onclick="deleteCategory(${idx})">×</button>
-          </div>
-          <span>${cat.actual.toLocaleString()} / ${cat.budget.toLocaleString()} 円 ${statusTag}</span>
-        </div>
-        <div class="b-bar-bg">
-          <div class="b-bar-fill" style="width: ${rate > 100 ? 100 : rate}%; background: ${barColor};"></div>
-        </div>
-        <div class="b-inputs">
-          <span style="font-size:10px; color:#64748b;">今月実績:</span>
-          <input type="number" class="b-input" value="${cat.actual}" onchange="updateCatActual(${idx}, this.value)">
-          <span style="font-size:10px; color:#64748b; margin-left:4px;">基準予算:</span>
-          <input type="number" class="b-input" value="${cat.budget}" onchange="updateCatBudget(${idx}, this.value)">
-        </div>
-      `;
-      box.appendChild(div);
-    });
-
-    document.getElementById('totalActualSpend').innerText = totalAct.toLocaleString();
-    document.getElementById('totalBudgetSum').innerText = totalBud.toLocaleString();
-
-    const diffEl = document.getElementById('budgetDiffTag');
-    const totalDiff = totalBud - totalAct;
-    if (totalDiff >= 0) {
-      diffEl.innerText = `残 ${totalDiff.toLocaleString()} 円`;
-      diffEl.style.color = 'var(--success)';
-    } else {
-      diffEl.innerText = `${Math.abs(totalDiff).toLocaleString()} 円 超過`;
-      diffEl.style.color = 'var(--danger)';
-    }
-
-    localStorage.setItem(KEY_CATEGORIES, JSON.stringify(currentBudgets));
-  }
-
-  function updateCatActual(idx, val) {
-    currentBudgets[idx].actual = parseInt(val, 10) || 0;
-    renderBudgets();
-  }
-  function updateCatBudget(idx, val) {
-    currentBudgets[idx].budget = parseInt(val, 10) || 0;
-    renderBudgets();
-  }
-
-  function openAddCategoryModal() {
-    document.getElementById('catModalTitle').innerText = '費目の追加';
-    document.getElementById('editCatIndex').value = '';
-    document.getElementById('catNameInput').value = '';
-    document.getElementById('catBudgetInput').value = '';
-    document.getElementById('catModal').style.display = 'flex';
-  }
-  function openEditCategoryModal(idx) {
-    const cat = currentBudgets[idx];
-    document.getElementById('catModalTitle').innerText = '費目名の変更';
-    document.getElementById('editCatIndex').value = idx;
-    document.getElementById('catNameInput').value = cat.name;
-    document.getElementById('catBudgetInput').value = cat.budget;
-    document.getElementById('catModal').style.display = 'flex';
-  }
-  function saveCategory() {
-    const editIdx = document.getElementById('editCatIndex').value;
-    const name = document.getElementById('catNameInput').value.trim();
-    const budget = parseInt(document.getElementById('catBudgetInput').value, 10) || 0;
-    if (!name) return;
-
-    if (editIdx !== '') {
-      currentBudgets[parseInt(editIdx, 10)].name = name;
-      currentBudgets[parseInt(editIdx, 10)].budget = budget;
-    } else {
-      currentBudgets.push({ id: `c_${Date.now()}`, name, budget, actual: 0 });
-    }
-    closeModal('catModal');
-    renderBudgets();
-    renderHistoryTable();
-  }
-  function deleteCategory(idx) {
-    if (confirm(`費目「${currentBudgets[idx].name}」を削除しますか？`)) {
-      currentBudgets.splice(idx, 1);
-      renderBudgets();
-      renderHistoryTable();
-    }
-  }
-
-  function saveCurrentMonthBudget() {
-    const ym = document.getElementById('budgetMonthPicker').value;
-    if (!ym) return alert('年月を選択してください');
-    budgetHistory[ym] = JSON.parse(JSON.stringify(currentBudgets));
-    localStorage.setItem(KEY_HISTORY, JSON.stringify(budgetHistory));
-    renderHistoryTable();
-    alert(`${ym} の集計を保存しました`);
-  }
-
-  function loadSelectedMonthBudget() {
-    const ym = document.getElementById('budgetMonthPicker').value;
-    if (budgetHistory[ym]) {
-      currentBudgets = JSON.parse(JSON.stringify(budgetHistory[ym]));
-      renderBudgets();
-    }
-  }
-
-  function renderHistoryTable() {
-    const table = document.getElementById('budgetHistoryTable');
-    const months = Object.keys(budgetHistory).sort().slice(-3);
-    if (months.length === 0) {
-      table.innerHTML = '<tr><td style="text-align:center; color:#94a3b8;">保存された過去データがありません</td></tr>';
-      return;
-    }
-
-    let headerHtml = '<tr><th>費目</th>';
-    months.forEach(m => headerHtml += `<th>${m.slice(5)}月</th>`);
-    headerHtml += '</tr>';
-
-    let rowsHtml = '';
-    currentBudgets.forEach(cat => {
-      rowsHtml += `<tr><td>${cat.name}</td>`;
-      months.forEach(m => {
-        const histCat = budgetHistory[m] ? budgetHistory[m].find(c => c.name === cat.name) : null;
-        const act = histCat ? histCat.actual : 0;
-        rowsHtml += `<td>${act.toLocaleString()}</td>`;
-      });
-      rowsHtml += `</tr>`;
-    });
-
-    rowsHtml += '<tr style="font-weight:bold; background:#f8fafc;"><td>総計</td>';
-    months.forEach(m => {
-      const sum = budgetHistory[m].reduce((acc, c) => acc + c.actual, 0);
-      rowsHtml += `<td>${sum.toLocaleString()}</td>`;
-    });
-    rowsHtml += '</tr>';
-
-    table.innerHTML = headerHtml + rowsHtml;
-  }
-
-  // ---------------- 4. 月次FP診断シート出力 ----------------
+  // ---------------- 3. 月次FP診断シート出力 ----------------
   function generateFPReport() {
-    const ym = document.getElementById('budgetMonthPicker').value || '当月';
+    const ym = document.getElementById('flowMonthPicker').value || '当月';
     let lines = [];
-    lines.push(`【${ym} 家計・資産フローFP診断シート】\n`);
+    lines.push(`【${ym} 資金フロー・積立FP診断シート】\n`);
 
-    // 1. 入金と振替
     lines.push(`■ 1. 収入と振替配分`);
     let totalIncome = 0;
     let totalAlloc = 0;
@@ -1037,7 +881,6 @@
     });
     lines.push(`  → 入金総額: ${totalIncome.toLocaleString()}円 / 振替合計: ${totalAlloc.toLocaleString()}円 / 差引手元残: ${(totalIncome - totalAlloc).toLocaleString()}円\n`);
 
-    // 2. 積立通帳
     lines.push(`■ 2. 目的別積立状況`);
     let totalSavBal = 0;
     savings.forEach(s => {
@@ -1051,22 +894,8 @@
     });
     lines.push(`  → 積立実残高 合計: ${totalSavBal.toLocaleString()}円\n`);
 
-    // 3. 家計集計
-    lines.push(`■ 3. 家計簿集計（紙ノート転記実績 vs 予算）`);
-    let totalBud = 0;
-    let totalAct = 0;
-    currentBudgets.forEach(cat => {
-      totalBud += cat.budget;
-      totalAct += cat.actual;
-      const diff = cat.budget - cat.actual;
-      const status = diff < 0 ? `▲${Math.abs(diff).toLocaleString()}円超過` : `残り${diff.toLocaleString()}円`;
-      lines.push(`・${cat.name}: 実績 ${cat.actual.toLocaleString()}円 / 予算 ${cat.budget.toLocaleString()}円 (${status})`);
-    });
-    const totalDiff = totalBud - totalAct;
-    lines.push(`  → 支出総計: ${totalAct.toLocaleString()}円 / 予算総計: ${totalBud.toLocaleString()}円 (${totalDiff < 0 ? `▲${Math.abs(totalDiff).toLocaleString()}円超過` : `残り${totalDiff.toLocaleString()}円`})\n`);
-
     lines.push(`---`);
-    lines.push(`FPへの相談要望: 上記の資金フロー・積立状況・家計支出実績を踏まえ、今月の評価と来月に向けた予算配分や貯蓄ペースのアドバイスをお願いします。`);
+    lines.push(`FPへの相談要望: 上記の資金フロー・積立状況を踏まえ、今月の評価と来月に向けた配分や貯蓄ペースのアドバイスをお願いします。`);
 
     document.getElementById('reportTextarea').value = lines.join('\n');
     document.getElementById('reportModal').style.display = 'flex';
@@ -1075,7 +904,7 @@
   function copyFPReport() {
     const text = document.getElementById('reportTextarea').value;
     navigator.clipboard.writeText(text).then(() => {
-      alert("FP診断シートをコピーしました！このチャット欄に貼り付けて送信してください。");
+      alert("FP診断シートをコピーしました！チャット欄に貼り付けて送信してください。");
       closeModal('reportModal');
     }).catch(() => {
       alert("コピーに失敗しました。枠内のテキストを手動で選択してコピーしてください。");
